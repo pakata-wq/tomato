@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>🎃 Halloween Diákkeverő • Csoportosító • Sorsoló (egy fájl)</title>
+<style>
+  /* ===== Halloween téma ===== */
+  :root{
+    --bg1:#0a0614; --bg2:#1a0f2e; --bg3:#0b0818;
+    --card:#140d22; --muted:#bbb2c9; --text:#f6efff;
+    --accent:#ff8a00; --accent-2:#ffa94d; --lime:#9be15d;
+    --danger:#ff6b6b; --border:#2a1f3f; --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --radius: 18px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    color:var(--text);
+    background: radial-gradient(1000px 700px at 20% -10%, var(--bg2) 0%, var(--bg1) 45%, var(--bg3) 100%);
+    display:flex; align-items:flex-start; justify-content:center; padding:24px; overflow-x:hidden;
+  }
+  .wrap{width:min(1100px,100%); display:grid; gap:20px; position:relative; z-index:1}
+  header{
+    display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap
+  }
+  h1{font-size:22px; margin:0; letter-spacing:.3px; display:flex; align-items:center; gap:10px}
+  h1 .emoji{font-size:24px; filter: drop-shadow(0 2px 6px #000);}
+  .card{
+    background:
+      radial-gradient(120% 140% at 120% -20%, rgba(255,138,0,.08) 0%, rgba(255,138,0,0) 50%) ,
+      linear-gradient(180deg, #1b1231 0%, var(--card) 100%);
+    border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px;
+  }
+  .grid{display:grid; gap:18px}
+  @media (min-width:900px){ .grid{grid-template-columns: 1.2fr .8fr} }
+
+  textarea{
+    width:100%; min-height:260px; resize:vertical; background:#0f0a1d; color:var(--text);
+    border:1px solid #2e2150; border-radius:14px; padding:12px 14px; outline:none;
+  }
+  textarea:focus{border-color:var(--accent-2); box-shadow:0 0 0 3px rgba(255,169,77,.25)}
+
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .spacer{flex:1}
+  label{color:var(--muted); font-size:14px}
+  input[type="number"]{
+    width:110px; padding:8px 10px; border-radius:12px; border:1px solid #2e2150; background:#0f0a1d; color:var(--text)
+  }
+  .radio{
+    display:inline-flex; gap:8px; align-items:center; padding:6px 10px; border:1px solid #2e2150; border-radius:999px; background:#0f0a1d;
+  }
+
+  button{
+    appearance:none; border:none; border-radius:14px; padding:10px 14px; cursor:pointer; font-weight:700; letter-spacing:.2px;
+    background:#1b1531; color:var(--text); border:1px solid #2b2147; transition:transform .05s ease, box-shadow .2s ease, background .2s ease, filter .2s;
+  }
+  button:hover{box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  button:active{transform:translateY(1px)}
+  .primary{
+    background:linear-gradient(180deg, #ff8a00, #d96e00); border-color:#ff8a00; color:#1a0f2e;
+    text-shadow:0 1px 0 rgba(255,255,255,.15);
+  }
+  .blue{background:linear-gradient(180deg, #7a4df9, #5a32de); border-color:#7a4df9}
+  .ghost{background:#0f0a1d}
+  .danger{background:linear-gradient(180deg, #d85050, #b63c3c); border-color:#d85050}
+
+  .stack{display:flex; gap:10px; flex-wrap:wrap}
+  .pill{font-size:12px; color:#1a0f2e; background:var(--accent); border-radius:999px; padding:4px 10px; font-weight:800}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+
+  .results{display:grid; gap:16px}
+  .panel{
+    background:#0f0a1d; border:1px solid #2e2150; border-radius:14px; padding:14px;
+  }
+  .panel h3{margin:0 0 8px 0; font-size:16px}
+  ol,ul{margin:0; padding-left:22px}
+  .cols{display:grid; gap:10px}
+  @media (min-width:700px){ .cols{grid-template-columns: repeat(2,1fr)} }
+  .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}
+  .badge{display:inline-block; padding:2px 8px; border-radius:10px; background:#2b2147; color:#e6dafe; font-size:12px; margin-left:6px}
+  .footer{font-size:12px; color:var(--muted); text-align:center}
+
+  /* ===== Röpködő tökök ===== */
+  .sky { position: fixed; inset: 0; pointer-events:none; z-index:0; overflow:hidden }
+  .pumpkin {
+    position:absolute; width:52px; height:52px; opacity:.9;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,.45));
+    animation: floatX linear infinite, bobbing ease-in-out infinite, spin ease-in-out infinite;
+  }
+  /* különböző méretek */
+  .pumpkin.sm{ width:36px; height:36px; opacity:.8}
+  .pumpkin.lg{ width:70px; height:70px}
+
+  /* útvonal és időzítés variációk */
+  .p1{ top:10%; left:-80px; animation-duration: 22s, 3.8s, 7s; animation-delay: 0s, .3s, 0s }
+  .p2{ top:35%; left:-120px; animation-duration: 28s, 4.2s, 8.5s; animation-delay: 1s, .8s, .2s }
+  .p3{ top:60%; left:-100px; animation-duration: 24s, 3.6s, 6.5s; animation-delay: 2s, .5s, .15s }
+  .p4{ top:80%; left:-140px; animation-duration: 32s, 4.6s, 9s; animation-delay: .5s, .9s, .3s }
+  .p5{ top:20%; left:-160px; animation-duration: 26s, 4s, 7.5s; animation-delay: 3s, .4s, .1s }
+  .p6{ top:50%; left:-180px; animation-duration: 30s, 4.4s, 8.2s; animation-delay: 4s, .7s, .2s }
+
+  @keyframes floatX{
+    0%{ transform: translateX(0) }
+    100%{ transform: translateX(calc(100vw + 400px)) }
+  }
+  @keyframes bobbing{
+    0%{ transform: translateY(0) }
+    50%{ transform: translateY(-14px) }
+    100%{ transform: translateY(0) }
+  }
+  @keyframes spin{
+    0%{ rotate: -4deg }
+    50%{ rotate: 4deg }
+    100%{ rotate: -4deg }
+  }
+  /* mozgás csökkentése, ha a rendszer jelzi */
+  @media (prefers-reduced-motion: reduce){
+    .pumpkin{ animation: none }
+  }
+  /* Animáció ki/be kapcsolása */
+  .no-fly .pumpkin{ display:none }
+
+  /* finom fókuszgyűrű a gombokra */
+  button:focus-visible{
+    outline: 3px solid rgba(255,169,77,.35);
+    outline-offset: 2px;
+  }
+
+  /* kis "denevérszárny" fény a főgombon :) */
+  .primary:hover{ filter: brightness(1.05) drop-shadow(0 0 8px rgba(255,138,0,.35)); }
+</style>
+</head>
+<body>
+  <!-- Röpködő tökök rétege -->
+  <div class="sky" id="sky" aria-hidden="true">
+    <!-- Inline SVG tök (ikon) definíció -->
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <symbol id="pumpkin" viewBox="0 0 64 64">
+          <!-- töktest -->
+          <ellipse cx="32" cy="36" rx="22" ry="18" fill="#ff8a00" />
+          <ellipse cx="24" cy="36" rx="14" ry="16" fill="#ff9e2e"/>
+          <ellipse cx="40" cy="36" rx="14" ry="16" fill="#ff9e2e"/>
+          <ellipse cx="32" cy="36" rx="10" ry="16" fill="#ffb35c"/>
+          <!-- barázdák -->
+          <path d="M18 30 C20 48, 20 48, 18 58" stroke="#cc6d00" stroke-width="2" fill="none" opacity=".7"/>
+          <path d="M46 30 C44 48, 44 48, 46 58" stroke="#cc6d00" stroke-width="2" fill="none" opacity=".7"/>
+          <path d="M32 20 C30 40, 30 40, 32 58" stroke="#cc6d00" stroke-width="2" fill="none" opacity=".6"/>
+          <!-- szárrész -->
+          <path d="M30 18 c-2 -6 8 -6 6 0 c-1 3 -4 4 -6 0 z" fill="#2f6f1f"/>
+          <path d="M29 18 q6 -6 12 -2" stroke="#3f8f2c" stroke-width="2" fill="none" opacity=".9"/>
+          <!-- "démonmosoly" -->
+          <path d="M20 42 Q32 50, 44 42" fill="none" stroke="#3a1200" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="24" cy="34" r="3.8" fill="#3a1200"/>
+          <circle cx="40" cy="34" r="3.8" fill="#3a1200"/>
+        </symbol>
+      </defs>
+    </svg>
+
+    <!-- példányok, külön osztályokkal az eltérő mozgáshoz -->
+    <svg class="pumpkin sm p1"><use href="#pumpkin"/></svg>
+    <svg class="pumpkin p2"><use href="#pumpkin"/></svg>
+    <svg class="pumpkin lg p3"><use href="#pumpkin"/></svg>
+    <svg class="pumpkin p4"><use href="#pumpkin"/></svg>
+    <svg class="pumpkin sm p5"><use href="#pumpkin"/></svg>
+    <svg class="pumpkin p6"><use href="#pumpkin"/></svg>
+  </div>
+
+  <div class="wrap">
+    <header class="card">
+      <h1><span class="emoji" aria-hidden="true">🎃</span> Halloween Diákkeverő • Csoportosító • Sorsoló</h1>
+      <div class="row">
+        <label class="radio" title="Ha zavaró a háttér, kapcsold ki.">
+          <input type="checkbox" id="toggleFly" checked>
+          Tökök röptetése
+        </label>
+        <button class="ghost" id="btnSample">Mintalista betöltése</button>
+        <button class="ghost" id="btnClear">Lista törlése</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="row">
+          <label class="pill">1 név / sor</label>
+          <div class="spacer"></div>
+          <span class="muted small">A lista automatikusan mentésre kerül.</span>
+        </div>
+        <textarea id="names" placeholder="Írd ide a diákok neveit, soronként egyet..."></textarea>
+        <div class="row">
+          <label><input type="checkbox" id="trimEmpty" checked> Üres sorok kihagyása</label>
+          <label><input type="checkbox" id="dedupe" checked> Duplikált nevek törlése</label>
+          <div class="spacer"></div>
+          <button id="btnCount" title="Nevek száma" class="ghost">Nevek száma: <span id="count">0</span></button>
+        </div>
+        <div class="stack">
+          <button class="primary" id="btnShuffle">Véletlen sorrend</button>
+          <button class="blue" id="btnGroups">Csoportok képzése</button>
+          <button id="btnPick">Egy diák sorsolása</button>
+          <button class="ghost" id="btnCopyAll">Eredmények másolása</button>
+        </div>
+        <div class="row small">
+          <label class="radio"><input type="radio" name="groupmode" value="size" checked> Csoportlétszám</label>
+          <label class="radio"><input type="radio" name="groupmode" value="count"> Csoportszám</label>
+          <input type="number" id="groupNumber" min="2" step="1" value="3" />
+          <label><input type="checkbox" id="balance" checked> Egyenletes elosztás</label>
+          <label title="Ha jelölöd, a kisorsolt tanuló kikerül a kalapból."><input type="checkbox" id="noRepeat" checked> Sorsolásnál ne ismétlődjön</label>
+        </div>
+      </section>
+
+      <aside class="card results" id="results">
+        <div class="panel" id="orderPanel" hidden>
+          <h3>Véletlen sorrend <span class="badge" id="orderCount"></span></h3>
+          <ol id="orderList"></ol>
+        </div>
+
+        <div class="panel" id="groupsPanel" hidden>
+          <h3>Csoportok</h3>
+          <div id="groupsBox" class="cols"></div>
+        </div>
+
+        <div class="panel" id="pickPanel" hidden>
+          <h3>Kisorsolt diák</h3>
+          <p class="mono" id="pickedName" style="font-size:20px"></p>
+          <div class="row">
+            <button id="btnPickAgain">Újra sorsol</button>
+            <button id="btnResetHat" class="ghost">Kalap visszaállítása</button>
+            <span class="spacer"></span>
+            <span class="small muted">Kalapban maradt: <span id="hatLeft">0</span></span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <div>Tippek: a neveket másold be naplóból/Excelből (1 név = 1 sor). A <b>„Kalap”</b> a sorsolásnál a meg nem húzott neveket jelenti.</div>
+    </footer>
+  </div>
+
+<script>
+/* ====== Segédfüggvények ====== */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+const LS_KEY = "student-tool:names";
+const HAT_KEY = "student-tool:hat";
+
+function getNamesRaw(){ return $("#names").value.split(/\r?\n/); }
+function cleanNames(lines){
+  let arr = lines.map(s=>s.trim());
+  if ($("#trimEmpty").checked) arr = arr.filter(Boolean);
+  if ($("#dedupe").checked){
+    const seen = new Set();
+    arr = arr.filter(n=>{ const k = n.toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
+  }
+  return arr;
+}
+function fisherYates(a){
+  const arr = a.slice();
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function saveNames(){ localStorage.setItem(LS_KEY, $("#names").value); updateCount(); }
+function loadNames(){ const saved = localStorage.getItem(LS_KEY); if (saved !== null) $("#names").value = saved; updateCount(); }
+function updateCount(){ $("#count").textContent = cleanNames(getNamesRaw()).length; }
+
+function copyText(txt){
+  navigator.clipboard.writeText(txt).then(()=> {
+    const b = $("#btnCopyAll");
+    const old = b.textContent;
+    b.textContent = "✓ Másolva";
+    setTimeout(()=> b.textContent = old, 1200);
+  });
+}
+
+/* ====== UI események ====== */
+$("#names").addEventListener("input", saveNames);
+$("#trimEmpty").addEventListener("change", updateCount);
+$("#dedupe").addEventListener("change", updateCount);
+$("#btnCount").addEventListener("click", updateCount);
+
+$("#btnSample").addEventListener("click", ()=>{
+  const sample = [
+    "Kovács Anna","Szabó Bence","Tóth Csenge","Nagy Dániel","Varga Emese",
+    "Kiss Ferenc","Molnár Gábor","Németh Hanga","Farkas Imre","Papp Júlia",
+    "Horváth Kristóf","Balogh Lilla","Takács Marcell","Mészáros Nóra","Simon Oli",
+    "Fekete Petra","Szalai Ricsi","Lengyel Sára","Vincze Timi","Sipos Zsombor"
+  ].join("\n");
+  $("#names").value = sample;
+  saveNames();
+});
+
+$("#btnClear").addEventListener("click", ()=>{
+  if (confirm("Biztosan törlöd a listát?")) {
+    $("#names").value = "";
+    saveNames();
+    localStorage.removeItem(HAT_KEY);
+    hideAllPanels();
+  }
+});
+
+function hideAllPanels(){
+  $("#orderPanel").hidden = true;
+  $("#groupsPanel").hidden = true;
+  $("#pickPanel").hidden = true;
+}
+
+$("#btnShuffle").addEventListener("click", ()=>{
+  const names = cleanNames(getNamesRaw());
+  if (names.length < 2){ alert("Adj meg legalább 2 nevet!"); return; }
+  const shuffled = fisherYates(names);
+  const ol = $("#orderList");
+  ol.innerHTML = "";
+  shuffled.forEach(n=>{
+    const li = document.createElement("li");
+    li.textContent = n;
+    ol.appendChild(li);
+  });
+  $("#orderCount").textContent = shuffled.length;
+  hideAllPanels(); $("#orderPanel").hidden = false;
+});
+
+$("#btnGroups").addEventListener("click", ()=>{
+  const names = fisherYates(cleanNames(getNamesRaw()));
+  if (names.length < 2){ alert("Adj meg legalább 2 nevet!"); return; }
+  const mode = document.querySelector('input[name="groupmode"]:checked').value;
+  const k = Math.max(2, parseInt($("#groupNumber").value || "2", 10));
+  const balance = $("#balance").checked;
+
+  let groups = [];
+  if (mode === "size"){
+    const size = k;
+    const count = Math.max(1, Math.ceil(names.length / size));
+    for (let i=0;i<count;i++) groups.push([]);
+    if (balance){
+      names.forEach((n,i)=> groups[i % count].push(n));
+    } else {
+      let idx=0;
+      for(const n of names){
+        groups[idx].push(n);
+        if(groups[idx].length>=size) idx++;
+      }
+    }
+  } else {
+    const count = Math.min(k, names.length);
+    for (let i=0;i<count;i++) groups.push([]);
+    names.forEach((n,i)=> groups[i % count].push(n));
+  }
+
+  const box = $("#groupsBox");
+  box.innerHTML = "";
+  groups.forEach((g,idx)=>{
+    const panel = document.createElement("div");
+    panel.className = "panel";
+    const h = document.createElement("h3");
+    h.innerHTML = `Csoport ${idx+1} <span class="badge">${g.length} fő</span>`;
+    const ul = document.createElement("ol");
+    g.forEach(n=>{ const li = document.createElement("li"); li.textContent = n; ul.appendChild(li); });
+    panel.appendChild(h); panel.appendChild(ul);
+    box.appendChild(panel);
+  });
+
+  hideAllPanels(); $("#groupsPanel").hidden = false;
+});
+
+function getHat(){
+  const saved = localStorage.getItem(HAT_KEY);
+  if (saved){
+    try { return JSON.parse(saved); } catch { /* ignore */ }
+  }
+  const fresh = cleanNames(getNamesRaw());
+  localStorage.setItem(HAT_KEY, JSON.stringify(fresh));
+  return fresh;
+}
+function setHat(arr){
+  localStorage.setItem(HAT_KEY, JSON.stringify(arr));
+  $("#hatLeft").textContent = arr.length;
+}
+function pickFromHat(remove=true){
+  let hat = getHat();
+  if (hat.length === 0) return {name:null, left:0};
+  const idx = Math.floor(Math.random()*hat.length);
+  const name = hat[idx];
+  if (remove){ hat.splice(idx,1); setHat(hat); } else { setHat(hat); }
+  return {name, left:hat.length};
+}
+
+$("#btnPick").addEventListener("click", ()=>{
+  const names = cleanNames(getNamesRaw());
+  if (names.length === 0){ alert("Adj meg legalább 1 nevet!"); return; }
+  const hat = getHat();
+  if (!hat || hat.length === 0){ setHat(names.slice()); }
+  const noRepeat = $("#noRepeat").checked;
+  const res = pickFromHat(noRepeat);
+  if (!res.name){ alert("A kalap üres. Állítsd vissza a neveket a „Kalap visszaállítása” gombbal."); return; }
+  $("#pickedName").textContent = res.name;
+  $("#hatLeft").textContent = res.left;
+  hideAllPanels(); $("#pickPanel").hidden = true; $("#pickPanel").hidden = false;
+});
+
+$("#btnPickAgain").addEventListener("click", ()=>{
+  const noRepeat = $("#noRepeat").checked;
+  const res = pickFromHat(noRepeat);
+  if (!res.name){ alert("A kalap üres. Állítsd vissza a neveket!"); return; }
+  $("#pickedName").textContent = res.name;
+  $("#hatLeft").textContent = res.left;
+});
+
+$("#btnResetHat").addEventListener("click", ()=>{
+  const base = cleanNames(getNamesRaw());
+  if (base.length === 0){ alert("Nincs név a listában."); return; }
+  setHat(base.slice());
+  alert("Kalap visszaállítva a jelenlegi névlistára.");
+});
+
+$("#btnCopyAll").addEventListener("click", ()=>{
+  let out = [];
+  if (!$("#orderPanel").hidden){
+    const items = [...$("#orderList").querySelectorAll("li")].map(li=>li.textContent);
+    out.push("Véletlen sorrend:\n" + items.map((n,i)=> `${i+1}. ${n}`).join("\n"));
+  }
+  if (!$("#groupsPanel").hidden){
+    const groupPanels = [...$("#groupsBox").children];
+    groupPanels.forEach((p,i)=>{
+      const ns = [...p.querySelectorAll("li")].map(li=>li.textContent);
+      out.push(`Csoport ${i+1} (${ns.length} fő):\n- ` + ns.join("\n- "));
+    });
+  }
+  if (!$("#pickPanel").hidden){
+    out.push("Kisorsolt diák: " + $("#pickedName").textContent);
+    out.push("Kalapban maradt: " + $("#hatLeft").textContent);
+  }
+  if (out.length === 0) out.push("Nincs kimásolható eredmény. Előbb készíts eredményt.");
+  copyText(out.join("\n\n"));
+});
+
+/* ====== Halloween: tökök ki/be ====== */
+const sky = $("#sky");
+const toggle = $("#toggleFly");
+function updateFly(){ document.body.classList.toggle("no-fly", !toggle.checked); }
+toggle.addEventListener("change", updateFly);
+updateFly();
+
+/* induláskor mentett nevek betöltése */
+loadNames();
+/* ha változik a névlista, a „kalapot” nullázzuk */
+$("#names").addEventListener("input", ()=> localStorage.removeItem(HAT_KEY));
+</script>
+</body>
+</html>
